@@ -1,5 +1,5 @@
 import React from 'react';
-import { router } from '@forge/bridge';
+import { openInJira } from '../forgeBridge.js';
 import { CircleCheck, FlaskConical, Link2, Users } from 'lucide-react';
 
 const initials = (name) =>
@@ -66,7 +66,7 @@ function IssueCard({ issue }) {
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
-          onClick={() => router.open(`/browse/${issue.key}`)}
+          onClick={() => openInJira(`/browse/${issue.key}`)}
           className="text-sm font-bold tabular-nums text-sky-fg underline-offset-2 hover:underline"
         >
           {issue.key}

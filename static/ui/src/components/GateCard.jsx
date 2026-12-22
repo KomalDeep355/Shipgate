@@ -1,5 +1,5 @@
 import React from 'react';
-import { router } from '@forge/bridge';
+import { openInJira } from '../forgeBridge.js';
 import { CircleCheck, OctagonAlert, TriangleAlert, Ban, ExternalLink } from 'lucide-react';
 
 const STYLE = {
@@ -15,7 +15,7 @@ function pickStyle(gate) {
   return gate.id === 'busFactor' ? STYLE.risk : STYLE.failed;
 }
 
-const openIssue = (key) => router.open(`/browse/${key}`);
+const openIssue = (key) => openInJira(`/browse/${key}`);
 
 export default function GateCard({ gate, icon: Icon, title, question }) {
   const style = pickStyle(gate);
@@ -71,7 +71,7 @@ export default function GateCard({ gate, icon: Icon, title, question }) {
             <li key={p.id}>
               <button
                 type="button"
-                onClick={() => p.url && router.open(p.url)}
+                onClick={() => p.url && openInJira(p.url)}
                 className="inline-flex items-center gap-1.5 text-left text-sm font-semibold text-sky-fg underline-offset-2 hover:underline"
               >
                 {p.title}

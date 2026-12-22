@@ -1,12 +1,120 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { invoke } from '@forge/bridge';
+﻿import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { invokeBridge, isForge } from './forgeBridge.js';
 import { FileText, FlaskConical, LoaderCircle, OctagonAlert, RefreshCw, ShieldCheck, Sparkles, Users, Zap } from 'lucide-react';
 import GateCard from './components/GateCard.jsx';
 import IssueAuditGrid from './components/IssueAuditGrid.jsx';
 import RovoPromptBanner from './components/RovoPromptBanner.jsx';
 
+const MOCK_STATE = {
+  seeded: false,
+  fixed: false,
+};
+
+function buildMockAudit(fixed) {
+  const owner = { accountId: 'mock-owner', displayName: 'Komaldeep' };
+  const reviewer = { accountId: 'mock-reviewer', displayName: 'Riya Singh' };
+  const evidenceFor = (key) => [{ key: `${key}-VERIFY`, summary: `Verify: ${key}`, statusCategory: 'done', source: 'subtask' }];
+  const failingTestIssues = fixed ? [] : ['SG-2', 'SG-3', 'SG-4'];
+  const stalePages = fixed ? [] : [{ id: 'mock-spec', title: 'v2.4 Release Scope', url: '#', lastModified: null }];
+  const blockerIssues = fixed ? [] : ['SG-3'];
+  const ownerIssues = fixed ? [] : ['SG-4'];
+  const issues = [
+    {
+      key: 'SG-1', summary: 'Deterministic 4-gate release evaluator', status: 'Done', statusCategory: 'done',
+      contributors: [owner, reviewer], tests: { required: true, satisfied: true, evidence: evidenceFor('SG-1') },
+      blockers: [], passesAll: true, fixes: [],
+    },
+    {
+      key: 'SG-2', summary: 'Confluence spec freshness timestamp audit', status: 'Done', statusCategory: 'done',
+      contributors: [owner, reviewer], tests: { required: true, satisfied: fixed, evidence: fixed ? evidenceFor('SG-2') : [] },
+      blockers: [], passesAll: fixed,
+      fixes: fixed ? [] : [
+        { code: 'CREATE_TEST', text: 'Create a "Verify:" subtask for this issue, then complete it.' },
+        { code: 'UPDATE_SPEC', text: 'Update the v2.4 Release Scope page after the last Jira scope change.' },
+      ],
+    },
+    {
+      key: 'SG-3', summary: 'Rovo read-only Release Guardian action', status: fixed ? 'Done' : 'In Progress',
+      statusCategory: fixed ? 'done' : 'indeterminate', contributors: [owner, reviewer],
+      tests: { required: true, satisfied: fixed, evidence: fixed ? evidenceFor('SG-3') : [] },
+      blockers: fixed ? [] : [{ key: 'SG-5', summary: 'API dependency' }], passesAll: fixed,
+      fixes: fixed ? [] : [
+        { code: 'CREATE_TEST', text: 'Create a "Verify:" subtask for this issue, then complete it.' },
+        { code: 'RESOLVE_BLOCKER', text: 'Resolve SG-5 or remove the blocking link.' },
+      ],
+    },
+    {
+      key: 'SG-4', summary: 'Idempotent test subtask generator', status: 'Done', statusCategory: 'done',
+      contributors: fixed ? [owner, reviewer] : [owner],
+      tests: { required: true, satisfied: fixed, evidence: fixed ? evidenceFor('SG-4') : [] },
+      blockers: [], passesAll: fixed,
+      fixes: fixed ? [] : [
+        { code: 'CREATE_TEST', text: 'Create a "Verify:" subtask for this issue, then complete it.' },
+        { code: 'ADD_SECOND_PERSON', text: 'Ask Riya Singh to review this issue and leave a comment.' },
+      ],
+    },
+  ];
+  return {
+    version: { id: '10001', name: 'v2.4', released: false },
+    verdict: fixed ? 'READY_TO_SHIP' : 'BLOCKED',
+    scopeSource: 'changelog',
+    counts: { issues: 4, passing: fixed ? 4 : 1, failing: fixed ? 0 : 3, autoFixable: fixed ? 0 : 3 },
+    gates: {
+      testCoverage: {
+        id: 'testCoverage', name: 'Test coverage', status: fixed ? 'passed' : 'failed', passed: fixed,
+        passedCount: fixed ? 4 : 1, total: 4, failingIssues: failingTestIssues, missingIssues: failingTestIssues,
+        detail: fixed ? 'All release issues have completed verification subtasks.' : '1 of 4 issues have a completed verification item.',
+      },
+      specFreshness: {
+        id: 'specFreshness', name: 'Spec freshness', status: fixed ? 'passed' : 'failed', passed: fixed,
+        passedCount: fixed ? 1 : 0, total: 1, failingIssues: fixed ? [] : ['SG-2'], stalePages,
+        detail: fixed ? '1 of 1 linked spec pages were edited after the last scope change.' : '1 spec page older than the last change to SG-2.',
+      },
+      openBlockers: {
+        id: 'openBlockers', name: 'Open blockers', status: fixed ? 'passed' : 'failed', passed: fixed,
+        passedCount: fixed ? 4 : 3, total: 4, failingIssues: blockerIssues,
+        blockersByIssue: fixed ? {} : { 'SG-3': [{ key: 'SG-5', summary: 'API dependency' }] },
+        detail: fixed ? 'No issue in this release is waiting on an unresolved blocker.' : '1 unresolved blocker across 1 issue.',
+      },
+      busFactor: {
+        id: 'busFactor', name: 'Bus-factor risk', status: fixed ? 'passed' : 'failed', passed: fixed,
+        passedCount: fixed ? 4 : 3, total: 4, failingIssues: ownerIssues,
+        soleOwners: fixed ? {} : { 'SG-4': owner },
+        detail: fixed ? 'Every issue has at least two people who have worked on it.' : '1 issue depends on a single person.',
+      },
+    },
+    issues,
+  };
+}
+
 async function call(name, payload) {
-  const res = await invoke(name, payload || {});
+  if (!isForge) {
+    await new Promise((r) => setTimeout(r, 350));
+    if (name === 'getReleases') {
+      return {
+        project: { key: 'SG', name: 'ShipGate Demo' },
+        defaultVersionId: MOCK_STATE.seeded ? '10001' : '',
+        versions: MOCK_STATE.seeded ? [{ id: '10001', name: 'v2.4', released: false }] : [],
+      };
+    }
+    if (name === 'runAudit') return buildMockAudit(MOCK_STATE.fixed);
+    if (name === 'seedDemoRelease') {
+      MOCK_STATE.seeded = true;
+      MOCK_STATE.fixed = false;
+      return {
+        seeded: { version: { id: '10001', name: 'v2.4' }, issues: [1, 2, 3, 4], blockerKey: 'SG-5', specPage: { title: 'v2.4 Release Scope', url: '#' }, warnings: [] },
+        audit: buildMockAudit(false),
+      };
+    }
+    if (name === 'createMissingTestSubtasks') {
+      MOCK_STATE.fixed = true;
+      return {
+        results: { created: [{ key: 'SG-6' }, { key: 'SG-7' }, { key: 'SG-8' }], failed: [] },
+        audit: buildMockAudit(true),
+      };
+    }
+  }
+  const res = await invokeBridge(name, payload || {});
   if (!res || res.ok === false) {
     const err = new Error((res && res.error && res.error.message) || 'Something went wrong.');
     err.hint = res && res.error && res.error.hint;
@@ -48,7 +156,7 @@ export default function App() {
   const [versionId, setVersionId] = useState('');
   const [audit, setAudit] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(null); // 'seed' | 'fix' | 'refresh'
+  const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
   const [notices, setNotices] = useState([]);
 
