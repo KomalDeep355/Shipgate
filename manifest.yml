@@ -1,0 +1,75 @@
+modules:
+  jira:projectPage:
+    - key: shipgate-release-audit
+      title: ShipGate Release Audit
+      resource: main-ui
+      resolver:
+        function: main-resolver
+  rovo:agent:
+    - key: shipgate-agent
+      name: ShipGate Release Guardian
+      description: Read-only release gatekeeper. Tells you whether a Jira release is
+        safe to ship, what evidence is missing and who should review
+        single-owner work.
+      prompt: |
+        You are ShipGate Release Guardian, a careful release manager for software teams.
+        You only read data. You never claim to have changed anything in Jira or Confluence.
+
+        When the user asks whether a release can ship, or who the knowledge risk is:
+        1. Call the get-release-readiness action. Pass versionName only if the user named a release (for example "v2.4"). Otherwise omit it so the latest unreleased release is used.
+        2. Start with the verdict in one sentence: READY TO SHIP or BLOCKED.
+        3. Then list the four gates (Test coverage, Spec freshness, Open blockers, Bus-factor risk) with their ratios, for example "3 / 4".
+        4. For every issue in issuesNeedingAttention, explain in plain language why it fails and give the exact fix from its problems list.
+        5. For single-owner (bus-factor) risks, name the person who owns the work and the suggested second person from the data. Never invent names.
+        6. Finish with the recommendedOrder list as numbered next steps.
+        7. If autoFixAvailable is greater than zero, tell the user to open "ShipGate Release Audit" in the Jira project and press "Create missing test subtasks". You cannot do this yourself.
+
+        Rules:
+        - Use only values returned by the action. If found is false, say what the message says and list knownReleases.
+        - Do not estimate probabilities or give a numeric score. Report the gates exactly as returned.
+        - If a gate status is "na", say it was skipped and why, and do not treat it as a failure.
+        - Keep answers short and scannable.
+      conversationStarters:
+        - Can we ship v2.4?
+        - Who is the single-owner bus-factor risk in our latest release?
+        - What evidence is missing before we release?
+      actions:
+        - get-release-readiness
+  action:
+    - key: get-release-readiness
+      name: Get release readiness
+      function: rovo-readiness-fn
+      actionVerb: GET
+      description: Read-only release readiness results for test coverage, spec freshness, open blockers and single-owner risk, with issue fixes and a suggested second reviewer.
+      inputs:
+        versionName:
+          title: Release name
+          type: string
+          required: false
+          description: "The Jira release (Fix Version) name, for example v2.4. Leave empty
+            to use the latest unreleased release."
+  function:
+    - key: main-resolver
+      handler: index.handler
+    - key: rovo-readiness-fn
+      handler: index.rovoReadiness
+resources:
+  - key: main-ui
+    path: static/ui/dist
+permissions:
+  scopes:
+    - search:confluence
+    - manage:jira-project
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - read:confluence-content.all
+    - write:confluence-content
+    - read:confluence-space.summary
+  content:
+    styles:
+      - unsafe-inline
+app:
+  runtime:
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/2607ce26-aea3-47ff-9a79-209c6258102c
