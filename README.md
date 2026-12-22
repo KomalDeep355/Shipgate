@@ -1,10 +1,8 @@
 # ShipGate
 
-**Ship with confidence: a release audit that uses only the evidence already in Jira and Confluence.**
+**Deterministic release readiness and engineering evidence gatekeeper for Jira and Confluence — powered by Atlassian Forge and a read-only Rovo Agent.**
 
-Codegeist 2026 entry. Category: Apps for Software Teams. Bonus target: Best Agents (Rovo).
-
-Release managers decide "can we ship?" from memory and Slack threads. ShipGate takes a Jira release (Fix Version) and runs four deterministic checks. There is no scoring model and no AI in the verdict: every rule reads structured Jira and Confluence data, and every rule is unit-tested. A read-only Rovo agent explains the result in plain language and proposes fixes.
+**[👉 1-Click Install ShipGate on Jira & Confluence (Production)](https://developer.atlassian.com/console/install/2607ce26-aea3-47ff-9a79-209c6258102c?signature=AYABeOrAT0Ylmmtu9%2F%2BxX3DobLsAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBLGVfiKe%2BFPl5pYgD2An%2BnQAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDAdp%2BNc0tlDPRHKV3QIBEIA76PBCNdaUFfTfahwcaifK4%2BY7ZtNBcjQvYxZfKvPHvRZuH%2FW799mv6lH5exzrjER37yDuOnZIa6adPHoAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgHTLf5IPpngHz64%2BCDsVVBiAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMe%2BArTHs4nXp7pW4AAgEQgDu94RUbD9MD%2FWm3rht%2Fq969eDa24rhp2MsatQ7%2F5Bh5zZ44pSWE%2F7JxmbTVaCfjcys4K1%2Fo3%2BZlIZWySgAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAfxySNZQB7e0ouTspIQWZJ8AAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAy%2FaesQO6qAMyMx39ACARCAOyTRKCKJ5g858NwSd%2BuK60rxcYq0u%2BdQwqAfiXgDGe4FT8foFZkYhq3tyWFplEYULsrosc7yiieVG2XjAgAAAAAMAAAQAAAAAAAAAAAAAAAAAH5i3ZLQLEAqLTzP1Rq1hML%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLkcObKJ8TAyRjtrOV4dt0RQ855pMvQ32wNuShGPUVS9wdiZvqMFEopsAjkZeLMdTtg52qNYy%2FxlS0zlVEtJULuI3M%3D&product=confluence&product=jira)**
 
 ## The four gates
 
